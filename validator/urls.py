@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     analytics_dashboard,
+    favicon,
     home,
     nokia_dashboard,
     nokia_sheet_rows,
@@ -16,6 +17,7 @@ from .views import (
 
 urlpatterns = [
     path('', home, name='home'),
+    path('favicon.ico', favicon, name='favicon'),
     path('analytics/', analytics_dashboard, name='analytics_dashboard'),
     path('sync-sheet/', sync_sheet, name='sync_sheet'),
     path('worldlink-atp/sheet-rows/', worldlink_sheet_rows, name='worldlink_sheet_rows'),

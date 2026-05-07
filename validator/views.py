@@ -3,6 +3,7 @@ import os
 
 from django.core.exceptions import ImproperlyConfigured
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.http import HttpResponse
 from django.shortcuts import render
 
 from validator.import_utils import (
@@ -46,6 +47,17 @@ def _dashboard_rows(gid=None, worksheet_name=None):
     if worksheet_name:
         return rows.filter(gid__isnull=True, worksheet_name__iexact=worksheet_name)
     return rows
+
+
+def favicon(request):
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+        '<rect width="32" height="32" rx="6" fill="#4338ca"/>'
+        '<path d="M8 22h16v3H8zM10 7h12l3 12H7z" fill="#fff"/>'
+        '<path d="M13 10h6v6h-6z" fill="#a5b4fc"/>'
+        '</svg>'
+    )
+    return HttpResponse(svg, content_type='image/svg+xml')
 
 
 def _summary_counts(rows, summary_field):
