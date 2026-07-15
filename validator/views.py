@@ -1,4 +1,4 @@
-from collections import Counter
+from collections import Counter, defaultdict
 import os
 
 from django.core.exceptions import ImproperlyConfigured
@@ -39,6 +39,16 @@ IGNORED_COMPARISON_REMARK = "Lab OLT's"
 MODEL_MISMATCH_REMARK = 'Model Mismatch (WLINK vs Nokia)'
 ATP_PENDING_TO_SEND_NOKIA_REMARK = 'ATP is Pending to Send Nokia'
 NOT_IN_WLINK_REMARK = 'Uninstalled from WLINK, Data Still in Nokia'
+REGION_PALETTE = [
+    '#2a78d6',
+    '#1baf7a',
+    '#eda100',
+    '#008300',
+    '#4a3aa7',
+    '#e34948',
+    '#e87ba4',
+    '#eb6834',
+]
 
 
 def _dashboard_rows(gid=None, worksheet_name=None):
@@ -279,6 +289,135 @@ def sync_sheet(request):
         status_message = 'Could not sync Google Sheet. Check credentials and sheet configuration.'
 
     return render(request, 'validator/home.html', _build_home_context(status_message=status_message))
+
+
+def _parse_int(value):
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        return 0
+
+
+def regional_dashboard(request):
+    rows = _dashboard_rows(gid=DEFAULT_GOOGLE_SHEET_GID)
+    total_olts = rows.count()
+
+    regions = defaultdict(lambda: {
+        'olt_count': 0,
+        'total_users': 0,
+        'branches': set(),
+        'models': Counter(),
+    })
+    total_users = 0
+    branch_set = set()
+    model_counts = Counter()
+    vendor_counts = Counter()
+    other_vendor_rows = []
+    missing_third_party_rows = []
+
+    for row_data in rows.values_list('data', flat=True):
+        if not row_data:
+            continue
+
+        region_value = _find_row_value(row_data, 'region')
+        region_key = str(region_value).strip() if region_value not in (None, '') else 'Unassigned'
+        entry = regions[region_key]
+        entry['olt_count'] += 1
+
+        users = _parse_int(_find_row_value(row_data, 'total user'))
+        entry['total_users'] += users
+        total_users += users
+
+        branch = _find_row_value(row_data, 'branch name')
+        if branch:
+            branch = str(branch).strip()
+            entry['branches'].add(branch)
+            branch_set.add(branch)
+
+        model = _find_row_value(row_data, 'model')
+        if model:
+            model = str(model).strip()
+            entry['models'][model] += 1
+            model_counts[model] += 1
+
+        hostname = _find_row_value(row_data, 'hostname')
+
+        vendor = _find_row_value(row_data, 'vendor')
+        if vendor:
+            vendor = str(vendor).strip()
+            vendor_counts[vendor] += 1
+            if vendor.lower() != 'nokia':
+                other_vendor_rows.append({
+                    'hostname': hostname,
+                    'region': region_key,
+                    'vendor': vendor,
+                })
+
+        third_party = _find_row_value(row_data, 'has third party onu')
+        if third_party is not None and str(third_party).strip().lower() != 'yes':
+            missing_third_party_rows.append({
+                'hostname': hostname,
+                'region': region_key,
+                'value': third_party,
+            })
+
+    def region_sort_key(key):
+        return (key == 'Unassigned', int(key) if key.isdigit() else 0, key)
+
+    region_rows = []
+    for index, region_key in enumerate(sorted(regions.keys(), key=region_sort_key)):
+        entry = regions[region_key]
+        top_model = entry['models'].most_common(1)
+        region_rows.append({
+            'region': region_key,
+            'olt_count': entry['olt_count'],
+            'total_users': entry['total_users'],
+            'branch_count': len(entry['branches']),
+            'avg_users': round(entry['total_users'] / entry['olt_count']) if entry['olt_count'] else 0,
+            'top_model': top_model[0][0] if top_model else '-',
+            'share': round(entry['olt_count'] * 100 / total_olts, 1) if total_olts else 0,
+            'color': REGION_PALETTE[index % len(REGION_PALETTE)],
+        })
+
+    max_olt_count = max((r['olt_count'] for r in region_rows), default=0)
+    for region_row in region_rows:
+        region_row['bar_pct'] = (
+            round(region_row['olt_count'] * 100 / max_olt_count, 1) if max_olt_count else 0
+        )
+
+    model_order = [model for model, _ in model_counts.most_common()]
+    for region_row in region_rows:
+        entry = regions[region_row['region']]
+        region_row['model_counts'] = [
+            {'label': model, 'count': entry['models'].get(model, 0)}
+            for model in model_order
+        ]
+
+    return render(
+        request,
+        'validator/regional_dashboard.html',
+        {
+            'total_olts': total_olts,
+            'total_users': total_users,
+            'region_count': len(regions),
+            'branch_count': len(branch_set),
+            'distinct_model_count': len(model_counts),
+            'other_vendor_count': len(other_vendor_rows),
+            'other_vendor_rows': other_vendor_rows,
+            'missing_third_party_count': len(missing_third_party_rows),
+            'missing_third_party_rows': missing_third_party_rows,
+            'region_rows': region_rows,
+            'model_order': model_order,
+            'top_models': [
+                {'label': label, 'count': count}
+                for label, count in model_counts.most_common()
+            ],
+            'vendor_rows': [
+                {'label': label, 'count': count}
+                for label, count in vendor_counts.most_common()
+            ],
+        },
+    )
 
 
 def nokia_dashboard(request):

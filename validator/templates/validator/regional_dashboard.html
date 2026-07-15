@@ -1,0 +1,230 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Regional breakdown of WorldLink OLT deployments — counts, subscriber load, and model mix per region.">
+    <title>Regional OLT Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/regional_dashboard.css' %}">
+</head>
+<body>
+    <main class="page">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark">ATP</span>
+                <span class="brand-name">ATP Tracker</span>
+            </div>
+            <nav class="topnav">
+                <a class="nav-button" href="/">WorldLink</a>
+                <a class="nav-button" href="/nokia-atp/">Nokia</a>
+                <a class="nav-button" href="/analytics/">Analytics</a>
+                <a class="nav-button nav-button-active" href="/regional/">Regional</a>
+            </nav>
+        </header>
+
+        <section class="hero">
+            <span class="eyebrow">Regional Overview</span>
+            <h1 class="hero-headline">Regional OLT Dashboard</h1>
+            <p class="hero-copy">A per-region breakdown of the WorldLink sheet — deployment counts, subscriber load, and model mix across every region, plus anything that needs attention.</p>
+
+            <div class="actions">
+                <a class="button button-primary" href="/sync-sheet/">Sync WorldLink</a>
+                <a class="button button-secondary" href="/worldlink-atp/sheet-rows/">View Sheet Rows</a>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <span class="stat-label">Total OLT Count</span>
+                    <span class="stat-value">{{ total_olts }}</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Total Subscribers</span>
+                    <span class="stat-value">{{ total_users }}</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Regions</span>
+                    <span class="stat-value">{{ region_count }}</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Branches</span>
+                    <span class="stat-value">{{ branch_count }}</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Distinct Models</span>
+                    <span class="stat-value">{{ distinct_model_count }}</span>
+                </div>
+                <div class="stat-card {% if other_vendor_count %}stat-card-alert{% endif %}">
+                    <span class="stat-label">Other-Vendor OLTs</span>
+                    <span class="stat-value">{{ other_vendor_count }}</span>
+                </div>
+                <div class="stat-card {% if missing_third_party_count %}stat-card-alert{% endif %}">
+                    <span class="stat-label">Missing 3rd-Party ONU</span>
+                    <span class="stat-value">{{ missing_third_party_count }}</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-heading">
+                <h2 class="panel-title">OLT Deployment by Region</h2>
+                <p class="panel-subtitle">Regions ranked by number of deployed OLTs.</p>
+            </div>
+            {% if region_rows %}
+                <div class="region-bars">
+                    {% for region in region_rows %}
+                        <div class="region-bar-row">
+                            <div class="region-bar-label">
+                                <span class="region-dot" style="background: {{ region.color }};"></span>
+                                Region {{ region.region }}
+                            </div>
+                            <div class="region-bar-track">
+                                <div class="region-bar-fill" style="width: {{ region.bar_pct }}%; background: {{ region.color }};"></div>
+                            </div>
+                            <div class="region-bar-value">{{ region.olt_count }} OLTs &middot; {{ region.share }}%</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-note">No WorldLink OLT data imported yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <div class="panel-heading">
+                <h2 class="panel-title">Region Detail</h2>
+                <p class="panel-subtitle">Subscriber load, branch spread, and the leading model in each region.</p>
+            </div>
+            <div class="table-wrap">
+                <table class="model-table">
+                    <thead>
+                        <tr>
+                            <th>Region</th>
+                            <th class="number">OLT Count</th>
+                            <th class="number">Share</th>
+                            <th class="number">Subscribers</th>
+                            <th class="number">Avg / OLT</th>
+                            <th class="number">Branches</th>
+                            <th>Leading Model</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for region in region_rows %}
+                            <tr>
+                                <td>
+                                    <span class="region-dot" style="background: {{ region.color }};"></span>
+                                    Region {{ region.region }}
+                                </td>
+                                <td class="number">{{ region.olt_count }}</td>
+                                <td class="number">{{ region.share }}%</td>
+                                <td class="number">{{ region.total_users }}</td>
+                                <td class="number">{{ region.avg_users }}</td>
+                                <td class="number">{{ region.branch_count }}</td>
+                                <td>{{ region.top_model }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7">No WorldLink OLT data imported yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td>Total</td>
+                            <td class="number">{{ total_olts }}</td>
+                            <td></td>
+                            <td class="number">{{ total_users }}</td>
+                            <td></td>
+                            <td class="number">{{ branch_count }}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-heading">
+                <h2 class="panel-title">OLT Model Count by Region</h2>
+                <p class="panel-subtitle">How each model is distributed across regions.</p>
+            </div>
+            <div class="table-wrap">
+                <table class="model-table">
+                    <thead>
+                        <tr>
+                            <th>Region</th>
+                            {% for model in model_order %}
+                                <th class="number">{{ model }}</th>
+                            {% endfor %}
+                            <th class="number">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for region in region_rows %}
+                            <tr>
+                                <td>
+                                    <span class="region-dot" style="background: {{ region.color }};"></span>
+                                    Region {{ region.region }}
+                                </td>
+                                {% for model in region.model_counts %}
+                                    <td class="number">{{ model.count }}</td>
+                                {% endfor %}
+                                <td class="number">{{ region.olt_count }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="2">No model data imported yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td>Total</td>
+                            {% for item in top_models %}
+                                <td class="number">{{ item.count }}</td>
+                            {% endfor %}
+                            <td class="number">{{ total_olts }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-heading">
+                <h2 class="panel-title">Needs Attention</h2>
+                <p class="panel-subtitle">OLTs installed by another vendor, or missing third-party ONU data.</p>
+            </div>
+            {% if other_vendor_rows or missing_third_party_rows %}
+                <div class="table-wrap">
+                    <table class="model-table">
+                        <thead>
+                            <tr>
+                                <th>Hostname</th>
+                                <th>Region</th>
+                                <th>Issue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in other_vendor_rows %}
+                                <tr>
+                                    <td>{{ row.hostname|default:'-' }}</td>
+                                    <td>Region {{ row.region }}</td>
+                                    <td><span class="badge badge-warning">Vendor: {{ row.vendor }}</span></td>
+                                </tr>
+                            {% endfor %}
+                            {% for row in missing_third_party_rows %}
+                                <tr>
+                                    <td>{{ row.hostname|default:'-' }}</td>
+                                    <td>Region {{ row.region }}</td>
+                                    <td><span class="badge badge-danger">3rd-Party ONU: {{ row.value|default:'Not set' }}</span></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-note empty-note-good">All OLTs are Nokia-vendor with third-party ONU data recorded.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>
