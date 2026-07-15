@@ -16,9 +16,9 @@
                 <span class="brand-name">ATP Tracker</span>
             </div>
             <nav class="topnav">
-                <a href="/" class="active">WorldLink</a>
-                <a href="/nokia-atp/">Nokia</a>
-                <a href="/analytics/">Analytics</a>
+                <a class="nav-button {% if request.path == '/' %}nav-button-active{% endif %}" href="/">WorldLink</a>
+                <a class="nav-button {% if request.path == '/nokia-atp/' %}nav-button-active{% endif %}" href="/nokia-atp/">Nokia</a>
+                <a class="nav-button" href="/analytics/">Analytics</a>
             </nav>
         </header>
 
