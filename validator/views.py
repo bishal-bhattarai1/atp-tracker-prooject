@@ -5,6 +5,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.http import HttpResponse
 from django.shortcuts import render
+from django.utils.html import escape
 
 from validator.import_utils import (
     DEFAULT_GOOGLE_SHEET_GID,
@@ -19,7 +20,6 @@ IGNORED_WLINK_COMPARISON_HOSTS = {
     'olt-fx04-01',
     'olt-fx08-01',
     'olt-fx16-01',
-    'olt-brpk-01',
     'olt-bsri-01',
     'olt-mini-01',
     'olt-stck-01',
@@ -35,8 +35,9 @@ IGNORED_WLINK_RUNNING_COUNT_HOSTS = {
     'olt-bras-01',
     'olt-snkp-01',
 }
-IGNORED_COMPARISON_REMARK = "Ignored OLT's"
+IGNORED_COMPARISON_REMARK = "Lab OLT's"
 MODEL_MISMATCH_REMARK = 'Model Mistached'
+ATP_PENDING_TO_SEND_NOKIA_REMARK = 'ATP is Pending to Send Nokia'
 
 
 def _dashboard_rows(gid=None, worksheet_name=None):
@@ -372,7 +373,7 @@ def analytics_dashboard(request):
     selected_remark = request.GET.get('remarks', '').strip()
     remark_options = [
         'Data is not in Wlink Sheet',
-        'Data is not in Nokia Side',
+        ATP_PENDING_TO_SEND_NOKIA_REMARK,
         MODEL_MISMATCH_REMARK,
         IGNORED_COMPARISON_REMARK,
     ]
@@ -395,7 +396,7 @@ def analytics_dashboard(request):
                         'worldlink_count': worldlink_count,
                         'nokia_count': 0,
                         'difference': worldlink_count,
-                        'remarks': 'Data is not in Nokia Side',
+                        'remarks': ATP_PENDING_TO_SEND_NOKIA_REMARK,
                     }
                 )
             continue
@@ -484,6 +485,48 @@ def analytics_dashboard(request):
     comparison_nokia_total = sum(row['nokia_count'] for row in comparison_rows)
     difference_worldlink_total = sum(row['worldlink_count'] for row in difference_rows)
     difference_nokia_total = sum(row['nokia_count'] for row in difference_rows)
+
+    if request.GET.get('download') == 'model_product_comparison':
+        response = HttpResponse(content_type='application/vnd.ms-excel; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="model_product_comparison.xls"'
+        response.write(
+            '<html><head><meta charset="utf-8"></head><body>'
+            '<table border="1">'
+            '<thead><tr>'
+            '<th>HOSTNAME / Site Name</th>'
+            '<th>Wlink MODEL</th>'
+            '<th>Nokia Product</th>'
+            '<th>WorldLink</th>'
+            '<th>Nokia</th>'
+            '<th>Difference</th>'
+            '<th>Remarks</th>'
+            '</tr></thead><tbody>'
+        )
+        for row in comparison_rows:
+            response.write(
+                '<tr>'
+                f'<td>{escape(row["hostname"])}</td>'
+                f'<td>{escape(row["wlink_model"])}</td>'
+                f'<td>{escape(row["nokia_product"])}</td>'
+                f'<td>{row["worldlink_count"]}</td>'
+                f'<td>{row["nokia_count"]}</td>'
+                f'<td>{row["difference"]}</td>'
+                f'<td>{escape(row["remarks"])}</td>'
+                '</tr>'
+            )
+        response.write(
+            '<tr>'
+            '<td><strong>Unmatched Total</strong></td>'
+            '<td></td>'
+            '<td></td>'
+            f'<td><strong>{comparison_worldlink_total}</strong></td>'
+            f'<td><strong>{comparison_nokia_total}</strong></td>'
+            f'<td><strong>{comparison_worldlink_total - comparison_nokia_total}</strong></td>'
+            '<td></td>'
+            '</tr>'
+            '</tbody></table></body></html>'
+        )
+        return response
 
     return render(
         request,

@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,178 +6,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="{{ dashboard_copy|default:'ATP Tracker dashboard for imported OLT data from Google Sheets.' }}">
     <title>{{ dashboard_title|default:'ATP Tracker' }}</title>
-    <style>
-        :root {
-            color-scheme: light;
-            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background: #eef2ff;
-            color: #111827;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            padding: 0;
-            min-height: 100vh;
-            background: linear-gradient(180deg, #eef2ff 0%, #ffffff 65%);
-        }
-
-        .page {
-            width: min(1200px, calc(100% - 36px));
-            margin: 0 auto;
-            padding: 32px 0;
-        }
-
-        .hero {
-            display: grid;
-            gap: 24px;
-            padding: 32px;
-            background: white;
-            border-radius: 24px;
-            box-shadow: 0 24px 80px rgba(15, 23, 42, 0.08);
-        }
-
-        .hero-headline {
-            margin: 0;
-            font-size: clamp(2.5rem, 4vw, 3.75rem);
-            line-height: 1.02;
-        }
-
-        .hero-copy {
-            max-width: 760px;
-            margin: 0;
-            color: #4b5563;
-            font-size: 1.05rem;
-            line-height: 1.8;
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
-            margin-top: 24px;
-        }
-
-        .stat-card {
-            padding: 20px;
-            border-radius: 18px;
-            background: #f8fafc;
-            border: 1px solid #e5e7eb;
-        }
-
-        .model-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 24px;
-            background: #ffffff;
-            border-radius: 18px;
-            overflow: hidden;
-            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
-        }
-
-        .model-table thead {
-            background: #4338ca;
-            color: white;
-        }
-
-        .model-table th,
-        .model-table td {
-            padding: 14px 16px;
-            text-align: left;
-            font-size: 0.95rem;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .model-table tbody tr:nth-child(even) {
-            background: #f8fafc;
-        }
-
-        .model-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .model-table caption {
-            caption-side: top;
-            text-align: left;
-            padding: 18px 16px;
-            font-weight: 700;
-            color: #1e3a8a;
-            background: #eef2ff;
-        }
-
-        .stat-label {
-            display: block;
-            color: #6b7280;
-            margin-bottom: 8px;
-            font-size: 0.95rem;
-        }
-
-        .stat-value {
-            font-size: 2rem;
-            font-weight: 700;
-            color: #111827;
-        }
-
-        .actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 14px;
-            margin-top: 32px;
-        }
-
-        .button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 180px;
-            padding: 14px 20px;
-            border-radius: 9999px;
-            border: none;
-            text-decoration: none;
-            font-weight: 600;
-            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-        }
-
-        .button-primary {
-            background: #4338ca;
-            color: white;
-            box-shadow: 0 16px 32px rgba(67, 56, 202, 0.18);
-        }
-
-        .button-primary:hover {
-            transform: translateY(-1px);
-            background: #3730a3;
-        }
-
-        .button-secondary {
-            background: #eff6ff;
-            color: #1d4ed8;
-        }
-
-        .button-secondary:hover {
-            background: #dbeafe;
-        }
-
-        .status-message {
-            color: #1d4ed8;
-            font-weight: 700;
-            margin: 18px 0 0;
-        }
-    </style>
+    <link rel="stylesheet" href="{% static 'css/home.css' %}">
 </head>
 <body>
     <main class="page">
-        <section class="hero">
-            <div>
-                <h1 class="hero-headline">{{ dashboard_title|default:'ATP Tracker' }}</h1>
-                <p class="hero-copy">{{ dashboard_copy }}</p>
-                {% if status_message %}
-                    <p class="status-message">{{ status_message }}</p>
-                {% endif %}
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark">ATP</span>
+                <span class="brand-name">ATP Tracker</span>
             </div>
+            <nav class="topnav">
+                <a href="/" class="active">WorldLink</a>
+                <a href="/nokia-atp/">Nokia</a>
+                <a href="/analytics/">Analytics</a>
+            </nav>
+        </header>
+
+        <section class="hero">
+            <span class="eyebrow">OLT Import Dashboard</span>
+            <h1 class="hero-headline">{{ dashboard_title|default:'ATP Tracker' }}</h1>
+            <p class="hero-copy">{{ dashboard_copy }}</p>
+            {% if status_message %}
+                <p class="status-message">{{ status_message }}</p>
+            {% endif %}
 
             <div class="stats">
                 <div class="stat-card">
@@ -196,58 +48,66 @@
                     </div>
                 {% endif %}
             </div>
-            {% if model_summary %}
-                <table class="model-table">
-                    <caption>{{ summary_label|default:'Model' }}s and counts</caption>
-                    <thead>
-                        <tr>
-                            <th>{{ summary_label|default:'Model' }}</th>
-                            <th>Count</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in model_summary %}
-                            <tr>
-                                <td>{{ item.label }}</td>
-                                <td>{{ item.count }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <td style="font-weight:700;">Total OLT Count</td>
-                            <td style="font-weight:700;">{{ total_olts }}</td>
-                        </tr>
-                    </tfoot>
-                </table>
-            {% endif %}
-            {% if nokia_duplicate_site_rows %}
-                <table class="model-table">
-                    <caption>Nokia Duplicate Site Names</caption>
-                    <thead>
-                        <tr>
-                            <th>Site Name</th>
-                            <th>Count</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in nokia_duplicate_site_rows %}
-                            <tr>
-                                <td>{{ row.site_name }}</td>
-                                <td>{{ row.count }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            {% endif %}
+
             <div class="actions">
                 <a class="button button-primary" href="{{ rows_url }}">View Imported Sheet Rows</a>
                 <a class="button button-secondary" href="{{ sync_url }}">Sync Google Sheet</a>
-                <a class="button button-secondary" href="/">WorldLink Dashboard</a>
-                <a class="button button-secondary" href="/nokia-atp/">Nokia Dashboard</a>
-                <a class="button button-secondary" href="/analytics/">Analytics</a>
             </div>
         </section>
+
+        {% if model_summary %}
+            <section class="panel">
+                <h2 class="panel-title">{{ summary_label|default:'Model' }}s and counts</h2>
+                <div class="table-wrap">
+                    <table class="model-table">
+                        <thead>
+                            <tr>
+                                <th>{{ summary_label|default:'Model' }}</th>
+                                <th>Count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in model_summary %}
+                                <tr>
+                                    <td>{{ item.label }}</td>
+                                    <td>{{ item.count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>Total OLT Count</td>
+                                <td>{{ total_olts }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+
+        {% if nokia_duplicate_site_rows %}
+            <section class="panel">
+                <h2 class="panel-title">Nokia Duplicate Site Names</h2>
+                <div class="table-wrap">
+                    <table class="model-table">
+                        <thead>
+                            <tr>
+                                <th>Site Name</th>
+                                <th>Count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in nokia_duplicate_site_rows %}
+                                <tr>
+                                    <td>{{ row.site_name }}</td>
+                                    <td>{{ row.count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
     </main>
 </body>
 </html>

@@ -99,12 +99,14 @@
             color: #64748b;
             font-size: 0.92rem;
             margin-bottom: 8px;
+            text-align: center;
         }
 
         .stat-value {
             display: block;
             font-size: 2rem;
             font-weight: 800;
+            text-align: center;
         }
 
         .panel-grid {
@@ -116,6 +118,10 @@
 
         .panel {
             overflow: hidden;
+        }
+
+        #comparison {
+            scroll-margin-top: 24px;
         }
 
         .panel h2 {
@@ -241,7 +247,7 @@
 
         <section class="stats">
             <div class="stat-card">
-                <span class="stat-label">WorldLink Rows</span>
+                <span class="stat-label">Worldink OLT Count</span>
                 <span class="stat-value">{{ worldlink_total }}</span>
             </div>
             <div class="stat-card">
@@ -249,7 +255,7 @@
                 <span class="stat-value">{{ current_running_olt_count }}</span>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Nokia Rows</span>
+                <span class="stat-label">Nokia OLT Count</span>
                 <span class="stat-value">{{ nokia_total }}</span>
             </div>
             <div class="stat-card">
@@ -367,9 +373,9 @@
             </div>
         </section>
 
-        <section class="panel">
+        <section class="panel" id="comparison">
             <h2>Model/Product Comparison</h2>
-            <form class="filter-bar" method="get">
+            <form class="filter-bar" method="get" action="#comparison">
                 <label for="remarks-filter">Filter</label>
                 <select id="remarks-filter" name="remarks">
                     <option value="">All unmatched data</option>
@@ -378,8 +384,9 @@
                     {% endfor %}
                 </select>
                 <button type="submit">Apply</button>
+                <button type="submit" name="download" value="model_product_comparison">Download .xls</button>
                 {% if selected_remark %}
-                    <a href="/analytics/">Clear</a>
+                    <a href="/analytics/#comparison">Clear</a>
                 {% endif %}
             </form>
             <div class="table-wrap">
