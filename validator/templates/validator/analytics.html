@@ -10,111 +10,157 @@
 </head>
 <body>
     <main class="page">
-        <div class="header">
-            <div>
-                <h1>ATP Analytics</h1>
-                <p class="subtitle">Compare WorldLink model data and Nokia product data from the same Google Sheet.</p>
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark">ATP</span>
+                <span class="brand-name">ATP Tracker</span>
             </div>
-            <div class="actions">
-                <a class="button button-secondary" href="/">WorldLink</a>
-                <a class="button button-secondary" href="/nokia-atp/">Nokia</a>
-                <a class="button" href="/sync-sheet/">Sync WorldLink</a>
-                <a class="button" href="/nokia-atp/sync/">Sync Nokia</a>
-            </div>
-        </div>
+            <nav class="topnav">
+                <a class="nav-button" href="/">WorldLink</a>
+                <a class="nav-button" href="/nokia-atp/">Nokia</a>
+                <a class="nav-button nav-button-active" href="/analytics/">Analytics</a>
+            </nav>
+        </header>
 
-        <section class="stats">
-            <div class="stat-card">
-                <span class="stat-label">Worldink OLT Count</span>
-                <span class="stat-value">{{ worldlink_total }}</span>
+        <section class="hero">
+            <span class="eyebrow">WorldLink vs Nokia</span>
+            <h1 class="hero-headline">ATP Analytics</h1>
+            <p class="hero-copy">A side-by-side comparison of imported OLT counts between the WorldLink and Nokia Google Sheets.</p>
+
+            <div class="actions">
+                <a class="button button-primary" href="/sync-sheet/">Sync WorldLink</a>
+                <a class="button button-secondary" href="/nokia-atp/sync/">Sync Nokia</a>
             </div>
-            <div class="stat-card">
-                <span class="stat-label">Current Running OLT Counts</span>
-                <span class="stat-value">{{ current_running_olt_count }}</span>
+        </section>
+
+        <section class="panel compare-panel">
+            <div class="compare-figures">
+                <div class="compare-figure">
+                    <span class="compare-label"><span class="compare-dot compare-dot-worldlink"></span>WorldLink</span>
+                    <span class="compare-value">{{ worldlink_total }}</span>
+                    <span class="compare-share">{{ worldlink_share }}% of total</span>
+                </div>
+                <div class="compare-vs">VS</div>
+                <div class="compare-figure">
+                    <span class="compare-label"><span class="compare-dot compare-dot-nokia"></span>Nokia</span>
+                    <span class="compare-value">{{ nokia_total }}</span>
+                    <span class="compare-share">{{ nokia_share }}% of total</span>
+                </div>
             </div>
-            <div class="stat-card">
-                <span class="stat-label">Nokia OLT Count</span>
-                <span class="stat-value">{{ nokia_total }}</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Common Model/Product Names</span>
-                <span class="stat-value">{{ common_count }}</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">WorldLink Only</span>
-                <span class="stat-value">{{ worldlink_only }}</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Nokia Only</span>
-                <span class="stat-value">{{ nokia_only }}</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Nokia Duplicate Site Names</span>
-                <span class="stat-value">{{ nokia_duplicate_site_count }}</span>
+
+            {% if worldlink_total or nokia_total %}
+                <div class="compare-bar" role="img" aria-label="WorldLink {{ worldlink_total }} versus Nokia {{ nokia_total }}">
+                    <div class="compare-bar-segment compare-bar-worldlink" style="flex-basis: {{ worldlink_share }}%;"></div>
+                    <div class="compare-bar-segment compare-bar-nokia" style="flex-basis: {{ nokia_share }}%;"></div>
+                </div>
+                <p class="compare-delta">
+                    {% if total_difference > 0 %}
+                        <strong>WorldLink</strong> leads by <strong>{{ total_difference_abs }}</strong> OLT{{ total_difference_abs|pluralize }}
+                    {% elif total_difference < 0 %}
+                        <strong>Nokia</strong> leads by <strong>{{ total_difference_abs }}</strong> OLT{{ total_difference_abs|pluralize }}
+                    {% else %}
+                        WorldLink and Nokia counts are even
+                    {% endif %}
+                </p>
+            {% else %}
+                <p class="compare-delta">No OLT data imported yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Match Breakdown</h2>
+            <div class="stats">
+                <div class="stat-card">
+                    <span class="stat-label">Current Running OLT Counts</span>
+                    <span class="stat-value">{{ current_running_olt_count }}</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Common Model/Product Names</span>
+                    <span class="stat-value">{{ common_count }}</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">WorldLink Only</span>
+                    <span class="stat-value">{{ worldlink_only }}</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Nokia Only</span>
+                    <span class="stat-value">{{ nokia_only }}</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Nokia Duplicate Site Names</span>
+                    <span class="stat-value">{{ nokia_duplicate_site_count }}</span>
+                </div>
             </div>
         </section>
 
         <section class="panel-grid">
             <div class="panel">
-                <h2>Top WorldLink Models</h2>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Model</th>
-                            <th class="number">Count</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in top_worldlink %}
+                <h2 class="panel-title">Top WorldLink Models</h2>
+                <div class="table-wrap">
+                    <table class="model-table">
+                        <thead>
                             <tr>
-                                <td>{{ item.label }}</td>
-                                <td class="number">{{ item.count }}</td>
+                                <th>Model</th>
+                                <th class="number">Count</th>
                             </tr>
-                        {% empty %}
-                            <tr><td colspan="2">No WorldLink data imported yet.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <td style="font-weight:800;">Total</td>
-                            <td class="number" style="font-weight:800;">{{ worldlink_total }}</td>
-                        </tr>
-                    </tfoot>
-                </table>
+                        </thead>
+                        <tbody>
+                            {% for item in top_worldlink %}
+                                <tr>
+                                    <td>{{ item.label }}</td>
+                                    <td class="number">{{ item.count }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="2">No WorldLink data imported yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>Total</td>
+                                <td class="number">{{ worldlink_total }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
             </div>
             <div class="panel">
-                <h2>Top Nokia Products</h2>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Product</th>
-                            <th class="number">Count</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in top_nokia %}
+                <h2 class="panel-title">Top Nokia Products</h2>
+                <div class="table-wrap">
+                    <table class="model-table">
+                        <thead>
                             <tr>
-                                <td>{{ item.label }}</td>
-                                <td class="number">{{ item.count }}</td>
+                                <th>Product</th>
+                                <th class="number">Count</th>
                             </tr>
-                        {% empty %}
-                            <tr><td colspan="2">No Nokia data imported yet.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <td style="font-weight:800;">Total</td>
-                            <td class="number" style="font-weight:800;">{{ nokia_total }}</td>
-                        </tr>
-                    </tfoot>
-                </table>
+                        </thead>
+                        <tbody>
+                            {% for item in top_nokia %}
+                                <tr>
+                                    <td>{{ item.label }}</td>
+                                    <td class="number">{{ item.count }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="2">No Nokia data imported yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>Total</td>
+                                <td class="number">{{ nokia_total }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
             </div>
         </section>
 
         <section class="panel">
-            <h2>Difference Report</h2>
+            <div class="panel-heading">
+                <h2 class="panel-title">Model / Product Count Difference</h2>
+                <p class="panel-subtitle">Models and products where the WorldLink and Nokia counts don't match.</p>
+            </div>
             <div class="table-wrap">
-                <table class="comparison-table">
+                <table class="model-table comparison-table">
                     <thead>
                         <tr>
                             <th>Model / Product</th>
@@ -129,8 +175,11 @@
                                 <td>{{ row.label }}</td>
                                 <td class="number">{{ row.worldlink_count }}</td>
                                 <td class="number">{{ row.nokia_count }}</td>
-                                <td class="number {% if row.difference > 0 %}difference-positive{% elif row.difference < 0 %}difference-negative{% endif %}">
-                                    {{ row.difference }}
+                                <td class="number">
+                                    <span class="diff-pill {% if row.difference > 0 %}diff-positive{% elif row.difference < 0 %}diff-negative{% else %}diff-neutral{% endif %}">
+                                        {% if row.difference > 0 %}&#9650;{% elif row.difference < 0 %}&#9660;{% endif %}
+                                        {{ row.difference }}
+                                    </span>
                                 </td>
                             </tr>
                         {% empty %}
@@ -141,10 +190,10 @@
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td style="font-weight:800;">Total</td>
-                            <td class="number" style="font-weight:800;">{{ difference_worldlink_total }}</td>
-                            <td class="number" style="font-weight:800;">{{ difference_nokia_total }}</td>
-                            <td class="number" style="font-weight:800;">{{ difference_total }}</td>
+                            <td>Total</td>
+                            <td class="number">{{ difference_worldlink_total }}</td>
+                            <td class="number">{{ difference_nokia_total }}</td>
+                            <td class="number">{{ difference_total }}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -152,7 +201,7 @@
         </section>
 
         <section class="panel" id="comparison">
-            <h2>Model/Product Comparison</h2>
+            <h2 class="panel-title">Model/Product Comparison</h2>
             <form class="filter-bar" method="get" action="#comparison">
                 <label for="remarks-filter">Filter</label>
                 <select id="remarks-filter" name="remarks">
@@ -168,7 +217,7 @@
                 {% endif %}
             </form>
             <div class="table-wrap">
-                <table class="comparison-table">
+                <table class="model-table comparison-table">
                     <thead>
                         <tr>
                             <th>HOSTNAME / Site Name</th>
@@ -191,7 +240,9 @@
                                 <td class="number {% if row.difference > 0 %}difference-positive{% elif row.difference < 0 %}difference-negative{% endif %}">
                                     {{ row.difference }}
                                 </td>
-                                <td>{{ row.remarks }}</td>
+                                <td>
+                                    <span class="badge {% if row.remarks == 'Model Mismatch (WLINK vs Nokia)' %}badge-warning{% elif row.remarks == 'ATP is Pending to Send Nokia' %}badge-info{% elif row.remarks == "Lab OLT's" %}badge-neutral{% else %}badge-danger{% endif %}">{{ row.remarks }}</span>
+                                </td>
                             </tr>
                         {% empty %}
                             <tr>
@@ -201,19 +252,18 @@
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td style="font-weight:800;">Unmatched Total</td>
+                            <td>Unmatched Total</td>
                             <td></td>
                             <td></td>
-                            <td class="number" style="font-weight:800;">{{ comparison_worldlink_total }}</td>
-                            <td class="number" style="font-weight:800;">{{ comparison_nokia_total }}</td>
-                            <td class="number" style="font-weight:800;">{{ comparison_total_difference }}</td>
+                            <td class="number">{{ comparison_worldlink_total }}</td>
+                            <td class="number">{{ comparison_nokia_total }}</td>
+                            <td class="number">{{ comparison_total_difference }}</td>
                             <td></td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
         </section>
-
     </main>
 </body>
 </html>

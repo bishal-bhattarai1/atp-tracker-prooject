@@ -224,13 +224,16 @@ body {
     margin-bottom: 8px;
     font-size: 0.88rem;
     font-weight: 600;
+    text-align: center;
 }
 
 .stat-value {
+    display: block;
     font-size: 2rem;
     font-weight: 800;
     color: #111827;
     letter-spacing: -0.01em;
+    text-align: center;
 }
 
 /* Panels / tables */
@@ -280,8 +283,12 @@ body {
     border-bottom: 1px solid #eef0f4;
 }
 
+.model-table tbody tr:nth-child(even) {
+    background: #f8f8fd;
+}
+
 .model-table tbody tr:hover {
-    background: #f9fafc;
+    background: #eef0fb;
 }
 
 .model-table tbody tr:last-child td {

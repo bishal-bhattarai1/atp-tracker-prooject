@@ -36,8 +36,9 @@ IGNORED_WLINK_RUNNING_COUNT_HOSTS = {
     'olt-snkp-01',
 }
 IGNORED_COMPARISON_REMARK = "Lab OLT's"
-MODEL_MISMATCH_REMARK = 'Model Mistached'
+MODEL_MISMATCH_REMARK = 'Model Mismatch (WLINK vs Nokia)'
 ATP_PENDING_TO_SEND_NOKIA_REMARK = 'ATP is Pending to Send Nokia'
+NOT_IN_WLINK_REMARK = 'Uninstalled from WLINK, Data Still in Nokia'
 
 
 def _dashboard_rows(gid=None, worksheet_name=None):
@@ -372,7 +373,7 @@ def analytics_dashboard(request):
     all_labels = sorted(set(worldlink_counts) | set(nokia_counts))
     selected_remark = request.GET.get('remarks', '').strip()
     remark_options = [
-        'Data is not in Wlink Sheet',
+        NOT_IN_WLINK_REMARK,
         ATP_PENDING_TO_SEND_NOKIA_REMARK,
         MODEL_MISMATCH_REMARK,
         IGNORED_COMPARISON_REMARK,
@@ -412,7 +413,7 @@ def analytics_dashboard(request):
                         'worldlink_count': 0,
                         'nokia_count': nokia_count,
                         'difference': -nokia_count,
-                        'remarks': 'Data is not in Wlink Sheet',
+                        'remarks': NOT_IN_WLINK_REMARK,
                     }
                 )
             continue
@@ -486,6 +487,15 @@ def analytics_dashboard(request):
     difference_worldlink_total = sum(row['worldlink_count'] for row in difference_rows)
     difference_nokia_total = sum(row['nokia_count'] for row in difference_rows)
 
+    combined_total = worldlink_total + nokia_total
+    if combined_total:
+        worldlink_share = round(worldlink_total * 100 / combined_total, 1)
+        nokia_share = round(100 - worldlink_share, 1)
+    else:
+        worldlink_share = 0
+        nokia_share = 0
+    total_difference = worldlink_total - nokia_total
+
     if request.GET.get('download') == 'model_product_comparison':
         response = HttpResponse(content_type='application/vnd.ms-excel; charset=utf-8')
         response['Content-Disposition'] = 'attachment; filename="model_product_comparison.xls"'
@@ -535,7 +545,10 @@ def analytics_dashboard(request):
             'worldlink_total': worldlink_total,
             'current_running_olt_count': worldlink_total - ignored_wlink_total,
             'nokia_total': nokia_total,
-            'total_difference': worldlink_total - nokia_total,
+            'total_difference': total_difference,
+            'total_difference_abs': abs(total_difference),
+            'worldlink_share': worldlink_share,
+            'nokia_share': nokia_share,
             'worldlink_distinct': len(worldlink_counts),
             'nokia_distinct': len(nokia_counts),
             'common_count': len(set(worldlink_counts) & set(nokia_counts)),
